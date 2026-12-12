@@ -230,3 +230,46 @@ html,body{height:100%;overflow:hidden;background:#04101f;color:var(--ink);font-f
 .decklist{font-size:12.5px;line-height:1.5;color:#cbd5e1;max-height:128px;overflow-y:auto}
 .decklist b{color:#fde68a}
 @media (max-width:1100px){.log{display:none}.card{width:132px}.fighter .body{font-size:92px}}
+/* ---------- revision: skyline, PLAN bar, scope strip, density ---------- */
+.skyline{position:absolute;inset:0;width:100%;height:100%}
+.arches{opacity:.28}
+.water{height:13%}
+.fighter.hero .body{font-size:142px}
+.enemies{gap:30px}
+.stage{padding-bottom:4px}
+.planbar{position:relative;z-index:6;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  margin:0 14px;padding:7px 16px;border-radius:12px;background:rgba(3,12,24,.92);
+  border:1.5px solid var(--gold);box-shadow:0 6px 20px rgba(0,0,0,.6);font-size:14.5px;font-weight:650}
+.plantag{font-family:var(--serif);font-weight:900;letter-spacing:.18em;color:#451a03;
+  background:linear-gradient(180deg,#fde68a,#f2c14e);padding:3px 12px;border-radius:8px;font-size:14px}
+.planmain b{color:#fde68a}.planmain small{color:var(--dim);font-weight:800}
+.planmath{color:#cbd5e1}.planmath b{color:#93c5fd}
+.planmath .hurt{color:#f87171}.planmath .safe{color:#6ee7b7}
+.nextchip{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;
+  background:rgba(127,29,29,.55);border:1px solid rgba(252,165,165,.6);color:#fecaca}
+.scopestrip{position:relative;z-index:6;display:flex;justify-content:center;align-items:center;gap:14px;
+  padding:6px 10px;background:linear-gradient(180deg,rgba(3,10,20,.88),rgba(3,10,20,.97));
+  border-top:1.5px solid var(--gold);font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--dim)}
+.scopestrip b{font-family:var(--serif);font-size:21px;color:#fde68a;letter-spacing:0}
+.scopestrip i{color:var(--gold);font-style:normal}
+.handwrap{padding-bottom:14px}
+.hand{min-height:202px}
+.card{height:192px}
+.card .art{height:44px;font-size:38px}
+.card .rarity{bottom:7px}
+.mapnode{width:48px;height:48px;font-size:23px}
+.mapnode.boss{width:74px;height:74px;font-size:40px}
+.mapboard{background:radial-gradient(700px 420px at 50% 0%,rgba(242,193,78,.16),transparent 60%),
+  linear-gradient(180deg,rgba(10,32,54,.82),rgba(5,18,34,.88))}
+.shopstock{display:flex;gap:12px;justify-content:center;margin:16px 0 4px;flex-wrap:wrap}
+.shopstock div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;
+  padding:8px 20px;text-align:center;min-width:150px}
+.shopstock b{display:block;font-size:22px;color:#fde68a}
+.shopstock small{font-size:9.5px;letter-spacing:.16em;color:var(--dim);font-weight:800}
+.log{width:228px;font-size:11px;padding:8px 11px;top:58px}
+.fighter.hero .body{font-size:134px}
+.mapside{gap:8px}
+.sidecard{padding:9px 13px}
+.sidecard h3{font-size:17px;margin-bottom:5px}
+.legend li{display:inline-block;width:49%;vertical-align:top}
+.decklist{max-height:98px}

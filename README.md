@@ -17,6 +17,11 @@ collect **16 relics** and **6 potions**, and kill **Vesskar, the Drowned Ledger*
 — a two-phase boss who enrages at half health. Three acts, card rewards after
 every fight, shops with card removal, rest-site smithing, gamble events, run
 timer, score screen, save/continue, WebAudio synth sound. No copied names or art.
+Every fight shows a live **PLAN bar** — the best affordable line from your hand
+simulated with the real combat arithmetic (exact damage, enemy HP before→after,
+your Block vs telegraphed incoming, damage you will take) plus each foe's
+NEXT move — over a layered drowned-city skyline, with a scope strip
+(50 cards · 100 forms · 12 foes · 16 relics · 6 potions · 45 floors · 3 acts).
 
 **Controls:** click a card (then click a target if it needs one) · keys 1–9 play
 cards · E / Space ends turn · Esc cancels/closes · click potions to use them ·

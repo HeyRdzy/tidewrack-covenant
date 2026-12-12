@@ -6,7 +6,7 @@ import {ENEMIES,encounterFor} from './enemies.js';
 import {RELICS,RELIC_BY_ID,POTIONS,POTION_BY_ID} from './relics.js';
 import {generateMap,nodeById,NODE_META,EVENTS} from './map-gen.js';
 import {shuffle,hitEnemy,hitPlayer,gainBlock,drawCards,decayStatuses,enemyActs,tickRot,livingEnemies,fmtTime} from './combat.js';
-import {esc,cardHTML,enemyHTML,heroHTML,hudHTML,backdropHTML,mapHTML,deckCounts} from './render.js';
+import {esc,cardHTML,enemyHTML,heroHTML,hudHTML,backdropHTML,mapHTML,deckCounts,planHTML,scopeStripHTML} from './render.js';
 import {SFX} from './audio.js';
 
 const app=document.getElementById('app');
@@ -294,15 +294,20 @@ function mapScreenHTML(){
         <div class="decklist">${counts.map(([n,c])=>`<b>${c}×</b> ${esc(n)}`).join('<br>')}</div></div>
       <div class="sidecard"><h3>♜ Relics (${S.relics.length})</h3>
         <p>${S.relics.map(id=>RELIC_BY_ID[id].icon+' '+esc(RELIC_BY_ID[id].name)).join(' · ')||'None yet — hunt elites.'}</p></div>
+      <div class="sidecard"><h3>⚓ This act</h3>
+        <p>${S.map.flat().length} rooms charted · ${S.map.flat().filter(n=>n.done).length} cleared ·
+        ${S.map.flat().filter(n=>n.type==='elite').length} elites · ${S.map.flat().filter(n=>n.type==='shop').length} shops ·
+        ${S.map.flat().filter(n=>n.type==='rest').length} rests · boss on floor 15.
+        Act ${S.act} of 3 — clear Vesskar to descend.</p></div>
     </div>
-  </div></div>`;
+  </div>${scopeStripHTML()}</div>`;
 }
 function combatHTML(){
   const c=S.combat,p=S.player;
   const sel=c.hand.find(h=>h.uid===S.selected);
   const hand=c.hand.map((inst,i)=>{
     const n=c.hand.length, mid=(n-1)/2;
-    return cardHTML(inst,{rot:(i-mid)*3.2,lift:Math.abs(i-mid)*7,key:i+1,
+    return cardHTML(inst,{rot:(i-mid)*2.6,lift:Math.abs(i-mid)*3.5,key:i+1,
       selected:S.selected===inst.uid,unaffordable:cardDef(inst).cost>c.energy});
   }).join('');
   const orbs=Array.from({length:Math.max(c.maxEnergy,c.energy)},(_,i)=>
@@ -315,6 +320,7 @@ function combatHTML(){
     ${heroHTML(S,S.floats.hero)}
     <div class="enemies">${c.enemies.map(e=>enemyHTML(e,!!sel,S.floats[e.uid])).join('')}</div>
   </div>
+  ${planHTML(S)}
   <div class="handwrap"><div class="handrow">
     <div class="pile" data-act="pile" data-pile="draw"><div class="stack">🂠</div><b>${c.draw.length}</b><small>DRAW PILE</small></div>
     <div class="energy"><div class="orbs">${orbs}</div><div class="enum">${c.energy} / ${c.maxEnergy}</div><small>ENERGY</small></div>
@@ -323,7 +329,7 @@ function combatHTML(){
     <div class="pile exhaust" data-act="pile" data-pile="exhaust"><div class="stack">🔥</div><b>${c.exhaust.length}</b><small>EXHAUST</small></div>
     <div class="endturn"><button data-act="endturn" ${S.busy?'disabled':''}>END TURN ➤</button>
       <small>Turn ${c.turn} · Floor ${S.floor}/15 · key E</small></div>
-  </div></div></div>`;
+  </div></div>${scopeStripHTML()}</div>`;
 }
 function rewardHTML(){
   const r=S.reward;
@@ -356,10 +362,17 @@ function shopHTML(){
    <div class="panel"><h2>⚖ THE SALVAGE MARKET</h2>
    <div class="sub">“Everything the tide took, priced to move.” You have 🪙 ${S.gold} · deck of ${S.deck.length} cards.</div>
    <div class="shopgrid">${cards}${relic}${potion}</div>
+   <div class="shopstock">
+     <div><b>${sh.cards.filter(it=>!it.sold).length+(sh.relic&&!sh.relicSold?1:0)+(!sh.potionSold?1:0)}</b><small>ITEMS IN STOCK</small></div>
+     <div><b>🪙 ${Math.min(...sh.cards.filter(it=>!it.sold).map(it=>it.price),sh.potionPrice)}</b><small>CHEAPEST BUY</small></div>
+     <div><b>🪙 ${S.gold}</b><small>YOUR GOLD · DECK ${S.deck.length}</small></div>
+     <div><b>${S.relics.length}/16</b><small>RELICS COLLECTED</small></div>
+     <div><b>${S.potions.length}/3</b><small>POTION SLOTS FULL</small></div>
+   </div>
    <div style="text-align:center">
      ${sh.removed?'':`<button class="ghostbtn" data-act="shopremove">✂ Remove a card from your deck — 🪙 ${sh.removePrice}</button>`}
      <button class="bigbtn" data-act="leaveshop" style="font-size:19px;padding:12px 34px">LEAVE ➤</button>
-   </div></div></div></div>`;
+   </div></div></div>${scopeStripHTML()}</div>`;
 }
 function restHTML(){
   const healAmt=Math.floor(S.player.maxhp*0.3);

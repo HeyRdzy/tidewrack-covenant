@@ -1,6 +1,6 @@
 // render.js — HTML builders for cards, fighters, HUD and the map. No game rules here.
 import {cardDef,cardFx,cardText} from './cards.js';
-import {intentText} from './enemies.js';
+import {intentText,intentOf} from './enemies.js';
 import {RELIC_BY_ID,POTION_BY_ID} from './relics.js';
 import {NODE_META} from './map-gen.js';
 import {fmtTime} from './combat.js';
@@ -43,7 +43,7 @@ export function chipsHTML(c, isPlayer){
 export function enemyHTML(e, targetable, floats){
   const it=intentText(e);
   const pct=Math.max(0,Math.round(e.hp/e.maxhp*100));
-  const size=Math.round(118*e.def.scale);
+  const size=Math.round(152*e.def.scale);
   return `<div class="fighter ${e.dead?'dead':''} ${targetable&&!e.dead?'targetable':''} ${Date.now()-e.flash<380?'flash':''}"
       data-act="enemy" data-uid="${e.uid}">
     ${e.dead?'':`<div class="intent ${it.cls}" title="Next move: ${esc(it.label)}">${it.icon} ${esc(it.text)} <small>${esc(it.label).toUpperCase()}</small></div>`}
@@ -92,9 +92,126 @@ export function hudHTML(state){
   </div>`;
 }
 
+// Layered drowned-city skyline: far towers with lit windows, mid rooftops,
+// near pier posts + lanterns, tide streaks. Deterministic (seeded) so every
+// screen — combat, map, shop — sits in the same painted city, no blank navy.
+function skylineSVG(){
+  let seed=987654321;
+  const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  let s='';
+  for(let i=0;i<90;i++) s+=`<circle cx="${(rnd()*1280).toFixed(0)}" cy="${(rnd()*290).toFixed(0)}" r="${(0.8+rnd()*1.5).toFixed(1)}" fill="#bae6fd" opacity="${(0.25+rnd()*0.6).toFixed(2)}"/>`;
+  const layer=(base,minH,maxH,fill,winOp)=>{
+    let out='',x=-30;
+    while(x<1310){
+      const w=52+rnd()*86, h=minH+rnd()*(maxH-minH), top=base-h;
+      out+=`<rect x="${x.toFixed(0)}" y="${top.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${fill}"/>`;
+      const roof=rnd();
+      if(roof<0.3) out+=`<polygon points="${x.toFixed(0)},${top.toFixed(0)} ${(x+w/2).toFixed(0)},${(top-26-rnd()*30).toFixed(0)} ${(x+w).toFixed(0)},${top.toFixed(0)}" fill="${fill}"/>`;
+      else if(roof<0.5) out+=`<rect x="${(x+w*0.38).toFixed(0)}" y="${(top-34-rnd()*36).toFixed(0)}" width="7" height="44" fill="${fill}"/><circle cx="${(x+w*0.38+3.5).toFixed(0)}" cy="${(top-38-rnd()*36).toFixed(0)}" r="3.4" fill="#f2c14e" opacity="0.9"/>`;
+      else if(roof<0.65) out+=`<path d="M${x.toFixed(0)} ${top.toFixed(0)} A${(w/2).toFixed(0)} ${(w/2.4).toFixed(0)} 0 0 1 ${(x+w).toFixed(0)} ${top.toFixed(0)} Z" fill="${fill}"/>`;
+      for(let wy=top+14;wy<base-16;wy+=19) for(let wx=x+8;wx<x+w-9;wx+=15)
+        if(rnd()<0.42) out+=`<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="6" height="9" fill="${rnd()<0.78?'#fcd34d':'#5eead4'}" opacity="${(winOp*(0.35+rnd()*0.65)).toFixed(2)}"/>`;
+      x+=w+3+rnd()*16;
+    }
+    return out;
+  };
+  s+=layer(585,210,430,'#10345c',0.75);
+  // harbour crane + lighthouse silhouettes in the mid layer
+  s+=`<g fill="#0a2748"><rect x="392" y="300" width="13" height="330"/><rect x="392" y="292" width="215" height="11"/><rect x="560" y="303" width="4" height="96"/><rect x="544" y="399" width="36" height="26"/><polygon points="398,292 470,240 478,248 405,303"/></g>`;
+  s+=`<g fill="#0a2748"><polygon points="1158,640 1172,392 1196,392 1210,640"/><rect x="1166" y="366" width="36" height="28"/></g><circle cx="1184" cy="380" r="11" fill="#fde68a"/><polygon points="1184,380 1280,332 1280,428" fill="#fde68a" opacity="0.10"/>`;
+  s+=layer(668,120,300,'#082441',0.95);
+  // near pier: posts, crossbeams, hanging lanterns, boat masts
+  let pier='';
+  for(let x=6;x<1280;x+=64){
+    pier+=`<rect x="${x}" y="690" width="11" height="110" fill="#03101f"/><rect x="${x-14}" y="686" width="40" height="8" fill="#03101f"/>`;
+    if(rnd()<0.72) pier+=`<line x1="${x+5}" y1="694" x2="${x+5}" y2="714" stroke="#03101f" stroke-width="3"/><circle cx="${x+5}" cy="722" r="7" fill="#f2c14e"/><circle cx="${x+5}" cy="722" r="17" fill="#f2c14e" opacity="0.16"/>`;
+  }
+  for(const mx of [150,640,1010])
+    pier+=`<g stroke="#03101f" stroke-width="6"><line x1="${mx}" y1="800" x2="${mx}" y2="470"/><line x1="${mx}" y1="500" x2="${mx+96}" y2="800"/><line x1="${mx}" y1="500" x2="${mx-84}" y2="800"/></g><polygon points="${mx+6},486 ${mx+6},640 ${mx+72},640" fill="#0d2c4d" opacity="0.85"/>`;
+  s+=pier;
+  for(let i=0;i<46;i++){ const y=716+rnd()*78;
+    s+=`<rect x="${(rnd()*1240).toFixed(0)}" y="${y.toFixed(0)}" width="${(18+rnd()*64).toFixed(0)}" height="2.4" fill="${rnd()<0.5?'#fcd34d':'#2dd4bf'}" opacity="${(0.12+rnd()*0.3).toFixed(2)}"/>`; }
+  return `<svg class="skyline" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
+}
 export function backdropHTML(){
-  return `<div class="backdrop"><div class="moon"></div><div class="arches"></div>
+  return `<div class="backdrop"><div class="moon"></div>${skylineSVG()}<div class="arches"></div>
     <div class="water"></div><div class="rain"></div></div>`;
+}
+
+// Bottom scope strip — every number counted from the game data:
+// 50 cards in cards.js (each with an upgraded form = 100 forms), 12 foes in
+// enemies.js, 16 relics + 6 potions in relics.js, 15 floors x 3 acts = 45.
+export function scopeStripHTML(){
+  const items=[[50,'CARDS'],[100,'FORMS'],[12,'FOES'],[16,'RELICS'],[6,'POTIONS'],[45,'FLOORS'],[3,'ACTS']];
+  return `<div class="scopestrip">${items.map(([n,l])=>`<span><b>${n}</b> ${l}</span>`).join('<i>·</i>')}</div>`;
+}
+
+// PLAN bar: exact live math. Searches every affordable subset of the hand,
+// simulating the real combat arithmetic (Strength, Vulnerable x1.5 floor,
+// enemy Block soak, Dexterity/Frail on Block gain, multi-hit, AoE) in the
+// order a good player would play it (buffs/Vulnerable first, attacks next),
+// then reports the best line against the telegraphed incoming damage,
+// plus each living enemy's NEXT move after this turn's intent.
+export function planHTML(state){
+  const c=state.combat,p=state.player;
+  const living=c.enemies.filter(e=>!e.dead);
+  if(!living.length) return '';
+  const incomingOf=e=>{
+    const m=intentOf(e); if(m.kind!=='attack') return 0;
+    let per=m.dmg+e.str; if(e.weak>0)per=Math.floor(per*0.75);
+    if(p.vuln>0)per=Math.floor(per*1.5);
+    return per*(m.hits||1);
+  };
+  const hand=c.hand;
+  let best=null;
+  for(let mask=0;mask<(1<<hand.length);mask++){
+    const sub=hand.filter((_,i)=>mask>>i&1);
+    const cost=sub.reduce((a,inst)=>a+cardDef(inst).cost,0);
+    if(cost>c.energy) continue;
+    const sim=living.map(e=>({e,hp:e.hp,block:e.block,vuln:e.vuln}));
+    let str=p.str,dex=p.dex,blockGain=0,draw=0,firstBonus=state.firstAttackBonus||0;
+    const order=[...sub].sort((a,b)=>{
+      const rank=inst=>{const fx=cardFx(inst);return fx.str||fx.dex?0:fx.vuln?1:fx.dmg?2:3;};
+      return rank(a)-rank(b);});
+    for(const inst of order){
+      const fx=cardFx(inst);
+      if(fx.str)str+=fx.str;
+      if(fx.dex)dex+=fx.dex;
+      if(fx.block){let g=fx.block+dex; if(p.frail>0)g=Math.floor(g*0.75); blockGain+=Math.max(0,g);}
+      if(fx.draw)draw+=fx.draw;
+      const targets=fx.all?sim:sim.filter(t=>t.hp>0).slice(0,1);
+      for(const t of targets){ if(fx.vuln)t.vuln+=fx.vuln; }
+      if(fx.dmg){
+        for(let h=0;h<(fx.hits||1);h++) for(const t of targets){
+          if(t.hp<=0)continue;
+          let raw=fx.dmg+(fx.blockDmg?Math.max(0,p.block+blockGain-fx.dmg):0)+str;
+          if(firstBonus){raw+=firstBonus;firstBonus=0;}
+          if(t.vuln>0)raw=Math.floor(raw*1.5);
+          const soaked=Math.min(t.block,raw); t.block-=soaked;
+          t.hp=Math.max(0,t.hp-(raw-soaked));
+        }
+      }
+    }
+    const hpDmg=sim.reduce((a,t)=>a+(t.e.hp-t.hp),0);
+    const kills=sim.filter(t=>t.hp<=0).length;
+    const totalBlock=p.block+blockGain;
+    // a foe the plan kills never gets its telegraphed attack off
+    const incoming=sim.filter(t=>t.hp>0).reduce((a,t)=>a+incomingOf(t.e),0);
+    const score=hpDmg*2+kills*70+Math.min(totalBlock,incoming)*1.3
+      +Math.max(0,totalBlock-incoming)*0.15+(str-p.str)*5+draw*2;
+    if(!best||score>best.score) best={sub,cost,sim,hpDmg,kills,blockGain,totalBlock,incoming,score};
+  }
+  const names=best.sub.length?best.sub.map(inst=>esc(cardDef(inst).name)+(inst.upgraded?'+':'')).join(' + '):'hold';
+  const hpLine=best.sim.map(t=>`${esc(t.e.name.replace(/, THE.*/,''))} <b>${t.e.hp}→${t.hp}</b>${t.hp<=0?' ☠':''}`).join(' · ');
+  const take=Math.max(0,best.incoming-best.totalBlock);
+  const next=living.map(e=>{
+    const nx=intentText({...e,moveIdx:e.moveIdx+1});
+    return `<span class="nextchip">NEXT ${esc(e.name.replace(/, THE.*/,''))}: ${nx.icon} ${esc(nx.text)} ${esc(nx.label.toUpperCase())}</span>`;
+  }).join('');
+  return `<div class="planbar"><span class="plantag">PLAN</span>
+    <span class="planmain">${names} <small>(${best.cost}/${c.energy}⚡)</small> = <b>${best.hpDmg} DMG</b> → ${hpLine}</span>
+    <span class="planmath">⛨ BLOCK <b>${p.block}${best.blockGain?'+'+best.blockGain:''}=${best.totalBlock}</b> vs INCOMING <b>${best.incoming}</b> · YOU TAKE <b class="${take>0?'hurt':'safe'}">${take}</b></span>
+    ${next}</div>`;
 }
 
 export function mapHTML(state, available){
